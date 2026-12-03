@@ -26,8 +26,8 @@ def main():
     schemas = sorted(ROOT.glob("202*/*.json"))
     md = ["# Schema diffs\n"]
 
-    pairs = list(zip(schemas, schemas[1:]))
-    for i, (old, new) in enumerate(pairs):
+    # Only the latest pair is diffed (file artifact and markdown summary)
+    for old, new in list(zip(schemas, schemas[1:]))[-1:]:
         name = f"{old.parent.name}__{new.parent.name}.diff"
         diff = "".join(difflib.unified_diff(
             normalized(old), normalized(new),
@@ -35,8 +35,7 @@ def main():
         ))
         (out / name).write_text(diff, encoding="utf-8")
         print(f"{name}: {len(diff.splitlines())} diff lines")
-        if i == len(pairs) - 1:  # markdown summary: latest version only
-            md.append(f"## {old.parent.name} → {new.parent.name}\n\n```diff\n{diff or '(no changes)'}\n```\n")
+        md.append(f"## {old.parent.name} → {new.parent.name}\n\n```diff\n{diff or '(no changes)'}\n```\n")
 
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if args.markdown and summary:
