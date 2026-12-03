@@ -18,7 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=str(ROOT / "build" / "diffs"))
     parser.add_argument("--markdown", action="store_true",
-                        help="Append diffs to $GITHUB_STEP_SUMMARY if set")
+                        help="Append the latest diff to $GITHUB_STEP_SUMMARY if set")
     args = parser.parse_args()
 
     out = Path(args.out)
@@ -26,7 +26,8 @@ def main():
     schemas = sorted(ROOT.glob("202*/*.json"))
     md = ["# Schema diffs\n"]
 
-    for old, new in zip(schemas, schemas[1:]):
+    pairs = list(zip(schemas, schemas[1:]))
+    for i, (old, new) in enumerate(pairs):
         name = f"{old.parent.name}__{new.parent.name}.diff"
         diff = "".join(difflib.unified_diff(
             normalized(old), normalized(new),
@@ -34,7 +35,8 @@ def main():
         ))
         (out / name).write_text(diff, encoding="utf-8")
         print(f"{name}: {len(diff.splitlines())} diff lines")
-        md.append(f"## {old.parent.name} → {new.parent.name}\n\n```diff\n{diff or '(no changes)'}\n```\n")
+        if i == len(pairs) - 1:  # markdown summary: latest version only
+            md.append(f"## {old.parent.name} → {new.parent.name}\n\n```diff\n{diff or '(no changes)'}\n```\n")
 
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if args.markdown and summary:
